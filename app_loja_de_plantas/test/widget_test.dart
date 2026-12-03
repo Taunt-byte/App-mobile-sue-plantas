@@ -1,30 +1,67 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility that Flutter provides. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:app_loja_de_plantas/main.dart';
+import 'package:app_loja_de_plantas/screens/shop_screen.dart';
+
+/// Simula a tela de um celular (360 x 800).
+void usePhoneSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(MyApp());
+  testWidgets('abre a loja e adiciona um produto ao carrinho', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(const SuePlantasApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Sue Plantas'), findsWidgets);
+    expect(find.text('Monstera Deliciosa'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byTooltip('Adicionar ao carrinho').first);
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Monstera Deliciosa adicionado ao carrinho'), findsOneWidget);
+    expect(find.text('1'), findsWidgets); // contador do carrinho
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('alterna entre tema claro e escuro', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(const SuePlantasApp());
+
+    Brightness current() =>
+        Theme.of(tester.element(find.byType(ShopScreen))).brightness;
+
+    expect(current(), Brightness.light);
+
+    await tester.tap(find.byTooltip('Usar tema escuro').first);
+    await tester.pumpAndSettle();
+
+    expect(current(), Brightness.dark);
+  });
+
+  testWidgets('usa menu lateral em telas largas', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SuePlantasApp());
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('filtra produtos pela busca', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(const SuePlantasApp());
+
+    await tester.enterText(find.byType(TextField), 'orquidea');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Orquídea Phalaenopsis'), findsOneWidget);
+    expect(find.text('Monstera Deliciosa'), findsNothing);
   });
 }
